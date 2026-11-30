@@ -4,7 +4,7 @@ import { Program, isExpired } from "@/lib/programs";
 import { slugify } from "@/lib/adminStore";
 import {
   adminSignIn, adminSignUp, adminSignOut, listenAuthState, getSession,
-  adminGetBulletins, adminCreateBulletin,
+  adminGetBulletins, adminCreateBulletin, adminDeleteBulletin,
   adminGetPrograms, adminGetArchivedPrograms,
   adminUpsertProgram, adminArchiveProgram, adminRestoreProgram, adminDeleteProgram,
   uploadFile,
@@ -183,6 +183,7 @@ function AdminDashboard() {
   const [exiting, setExiting] = useState<Set<string>>(new Set());
   const [entering, setEntering] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<{ id: string; action: "archive" | "delete" } | null>(null);
+  const [deleteBulletinConfirm, setDeleteBulletinConfirm] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -299,6 +300,20 @@ function AdminDashboard() {
     }
   };
 
+  const handleDeleteBulletin = async () => {
+    const id = bulletins[bulletinIdx]?.id;
+    if (!id) return;
+    setDeleteBulletinConfirm(false);
+    try {
+      await adminDeleteBulletin(id);
+      showToast("Bulletin deleted");
+      await loadBulletins();
+      setBulletinIdx(0);
+    } catch (e: unknown) {
+      alert("Delete bulletin failed: " + (e instanceof Error ? e.message : String(e)));
+    }
+  };
+
   const handleAddBulletin = async (month: string, title: string) => {
     const id = slugify(month) || `bulletin-${Date.now()}`;
     try {
@@ -352,6 +367,32 @@ function AdminDashboard() {
         >
           + New bulletin
         </button>
+        {bulletin && (
+          deleteBulletinConfirm ? (
+            <>
+              <span className="text-xs text-gray-500">Delete this bulletin?</span>
+              <button
+                onClick={handleDeleteBulletin}
+                className="px-3 py-2 rounded-lg bg-red-500 text-white text-sm font-semibold hover:bg-red-600"
+              >
+                Confirm
+              </button>
+              <button
+                onClick={() => setDeleteBulletinConfirm(false)}
+                className="px-3 py-2 rounded-lg border border-gray-200 text-sm text-gray-500 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => setDeleteBulletinConfirm(true)}
+              className="px-3 py-2 rounded-lg border border-red-200 text-sm text-red-600 hover:bg-red-50"
+            >
+              Delete bulletin
+            </button>
+          )
+        )}
         <button
           onClick={() => { setEditing({ ...BLANK }); setIsNewProgram(true); }}
           className="ml-auto px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800"

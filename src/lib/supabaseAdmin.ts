@@ -41,6 +41,14 @@ export async function adminCreateBulletin(id: string, month: string, title: stri
   if (error) throw error;
 }
 
+export async function adminDeleteBulletin(id: string) {
+  // Delete all programs in the bulletin first, then the bulletin itself
+  const { error: pe } = await supabase.from("programs").delete().eq("bulletin_id", id);
+  if (pe) throw pe;
+  const { error } = await supabase.from("bulletins").delete().eq("id", id);
+  if (error) throw error;
+}
+
 // ——— Programs ———
 
 export async function adminGetPrograms(bulletinId: string) {
