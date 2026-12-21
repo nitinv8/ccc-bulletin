@@ -1,14 +1,27 @@
 "use client";
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useInteractions } from "@/components/BookmarkProvider";
 import ProgramCard from "@/components/ProgramCard";
-import { getAllPrograms } from "@/lib/programs";
+import { Program } from "@/lib/programs";
+import { getSupabaseAllPrograms } from "@/lib/supabasePrograms";
 import Link from "next/link";
 
 export default function StarredPage() {
   const { starred } = useInteractions();
-  const allPrograms = useMemo(() => getAllPrograms(), []);
+  const [allPrograms, setAllPrograms] = useState<Program[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getSupabaseAllPrograms()
+      .then(setAllPrograms)
+      .finally(() => setLoading(false));
+  }, []);
+
   const starredPrograms = allPrograms.filter((p) => starred.includes(p.id));
+
+  if (loading) {
+    return <div className="py-16 text-center text-gray-400">Loading…</div>;
+  }
 
   return (
     <div>
